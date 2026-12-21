@@ -96,26 +96,23 @@ function applyEventsToUi(receptionKeys){
  const hasJakarta=receptionKeys.includes('3');
  const hasBogor=receptionKeys.length===0||receptionKeys.includes('1')||receptionKeys.includes('2');
 
- // Cover, Keepsake, and Footer metadata reflect assigned events
+ // Cover, Keepsake, and Footer metadata reflect assigned events (no date on cover)
  if(primaryReception&&primaryReception.key==='3'){
-  if($('#cover-date'))$('#cover-date').textContent='31 · 01 · 2027 & 01 · 02 · 2027';
-  if($('#letter-date-city'))$('#letter-date-city').textContent='31 Jan & 1 Feb 2027 · Bogor & Jakarta';
+  if($('#letter-date-city'))$('#letter-date-city').textContent='Bogor & Jakarta';
   if($('#keepsake-date'))$('#keepsake-date').textContent='31.01.2027';
   if($('#keepsake-city'))$('#keepsake-city').textContent='Bogor & Jakarta.';
   if($('#keepsake-full-date'))$('#keepsake-full-date').textContent='31 Januari & 1 Februari 2027';
   if($('#keepsake-venue'))$('#keepsake-venue').textContent='Rumah Rias Idah Sumardi & Amanaia Satrio';
   if($('#footer-date'))$('#footer-date').textContent='31 Januari & 1 Februari 2027 · Bogor & Jakarta';
  }else if(hasJakarta&&hasBogor){
-  if($('#cover-date'))$('#cover-date').textContent='31 · 01 · 2027 & 01 · 02 · 2027';
-  if($('#letter-date-city'))$('#letter-date-city').textContent='31 Jan – 1 Feb 2027 · Bogor & Jakarta';
+  if($('#letter-date-city'))$('#letter-date-city').textContent='Bogor & Jakarta';
   if($('#keepsake-date'))$('#keepsake-date').textContent='31.01.2027';
   if($('#keepsake-city'))$('#keepsake-city').textContent='Bogor & Jakarta.';
   if($('#keepsake-full-date'))$('#keepsake-full-date').textContent='31 Januari & 1 Februari 2027';
   if($('#keepsake-venue'))$('#keepsake-venue').textContent='Bogor & Jakarta Selatan';
   if($('#footer-date'))$('#footer-date').textContent='31 Januari – 1 Februari 2027 · Bogor & Jakarta';
  }else{
-  if($('#cover-date'))$('#cover-date').textContent=mainEvent.coverDate;
-  if($('#letter-date-city'))$('#letter-date-city').textContent='31 Januari 2027 · Bogor';
+  if($('#letter-date-city'))$('#letter-date-city').textContent='Bogor';
   if($('#keepsake-date'))$('#keepsake-date').textContent=mainEvent.shortDate;
   if($('#keepsake-city'))$('#keepsake-city').textContent='Bogor.';
   if($('#keepsake-full-date'))$('#keepsake-full-date').textContent=mainEvent.fullDate;
