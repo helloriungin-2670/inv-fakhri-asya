@@ -1,4 +1,4 @@
-import {wedding,sessions,photos,sampleWishes} from './data.js?v=20261221d';
+import {wedding,mainEvent,receptionSessions,photos,sampleWishes} from './data.js?v=20261221e';
 import './scroll-motion.js';
 const $=selector=>document.querySelector(selector);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,84 +37,119 @@ const rawSessionParam=(params.get('sesi')||params.get('session')||params.get('s'
 const guestUid=getGuestUid();
 const deviceId=getOrCreateDeviceId();
 
-let activeSession=sessions['1'];
-let isAllSessionsMode=false;
+let assignedReceptionKeys=['1','2','3'];
+let primaryReception=null;
 let isOpen=false,toastTimer,lightboxIndex=0,lastPhotoTrigger,visibleWishes=5;
 let verifiedGuest=null,remoteWishes=null,accessDenied=false,countdownTimer=null;
 
-function matchSessionKey(text){
+function parseReceptionKeysFromText(text){
  const s=String(text||'').toLowerCase();
- if(!s)return '';
- if(s==='all'||s==='semua')return 'all';
- if(s==='3'||/sesi\s*[-_]?\s*3|amanaia|satrio|jakarta|februari|01\s*[-/]\s*02|18[.:]30/.test(s))return '3';
- if(s==='2'||/sesi\s*[-_]?\s*2|13[.:]00|13[.:]00\s*[-–]\s*15[.:]00|siang/.test(s))return '2';
- if(s==='1'||/sesi\s*[-_]?\s*1|11[.:]00|11[.:]00\s*[-–]\s*13[.:]00|idah/.test(s))return '1';
- return '';
+ if(!s)return [];
+ if(/\ball\b|semua/.test(s))return ['1','2','3'];
+ const found=new Set();
+ if(/(?:^|[\s,;|/_-])3(?:$|[\s,;|/_-])|sesi\s*[-_]?\s*3|resepsi\s*[-_]?\s*3|amanaia|satrio|jakarta|februari|01\s*[-/]\s*02|18[.:]30/.test(s))found.add('3');
+ if(/(?:^|[\s,;|/_-])2(?:$|[\s,;|/_-])|sesi\s*[-_]?\s*2|resepsi\s*[-_]?\s*2|13[.:]00\s*[-–]\s*15[.:]00|13[.:]00/.test(s))found.add('2');
+ if(/(?:^|[\s,;|/_-])1(?:$|[\s,;|/_-])|sesi\s*[-_]?\s*1|resepsi\s*[-_]?\s*1|11[.:]00\s*[-–]\s*13[.:]00|11[.:]00/.test(s))found.add('1');
+ return [...found].sort();
 }
 
-function resolveSessionKey(guest){
- // 1. Explicit URL parameter
- const fromUrl=matchSessionKey(rawSessionParam);
- if(fromUrl)return fromUrl;
-
- // 2. invitation_events array from api.riungin.id
- if(guest&&Array.isArray(guest.invitation_events)&&guest.invitation_events.length){
-  const joined=guest.invitation_events.map(ev=>typeof ev==='string'?ev:[ev?.slug,ev?.name,ev?.title,ev?.venue,ev?.location,ev?.startTime,ev?.start_time].filter(Boolean).join(' ')).join(' ');
-  const fromEvents=matchSessionKey(joined);
-  if(fromEvents&&fromEvents!=='all')return fromEvents;
+function resolveAssignedReceptions(guest){
+ // 1. Explicit URL parameter (?sesi=1, ?sesi=2, ?sesi=3, ?sesi=akad, ?sesi=all)
+ if(rawSessionParam){
+  if(rawSessionParam==='akad'||rawSessionParam==='main'||rawSessionParam==='0')return [];
+  if(rawSessionParam==='all'||rawSessionParam==='semua')return ['1','2','3'];
+  const fromUrl=parseReceptionKeysFromText(rawSessionParam);
+  if(fromUrl.length)return fromUrl;
  }
 
- // 3. Guest metadata fallback (origin, tableCategory, table, notes)
+ // 2. invitation_events array from api.riungin.id (each guest can receive 1, 2, or 3)
+ if(guest&&Array.isArray(guest.invitation_events)&&guest.invitation_events.length){
+  const found=new Set();
+  for(const ev of guest.invitation_events){
+   const txt=typeof ev==='string'?ev:[ev?.slug,ev?.name,ev?.title,ev?.venue,ev?.location,ev?.startTime,ev?.start_time].filter(Boolean).join(' ');
+   for(const k of parseReceptionKeysFromText(txt))found.add(k);
+  }
+  return [...found].sort();
+ }
+
+ // 3. Guest metadata fallback (origin, tableCategory, tableName, table, notes)
  const meta=[guest?.origin,guest?.tableCategory,guest?.tableName,guest?.table,guest?.notes].filter(Boolean).join(' ');
- const fromMeta=matchSessionKey(meta);
- if(fromMeta&&fromMeta!=='all')return fromMeta;
+ const fromMeta=parseReceptionKeysFromText(meta);
+ if(fromMeta.length)return fromMeta;
 
- return '1';
+ // 4. Preview default: show all 4 cards (1 main Akad + 3 additional Resepsi cards)
+ if(isPreviewMode)return ['1','2','3'];
+
+ // 5. Live guest without assigned reception metadata yet: show all 4 or Akad? Wait — default to all 3 receptions if event isn't split per-guest in API yet, else Akad only
+ return ['1','2','3'];
 }
 
-function buildEventCardHtml(session){
- const single=session.times.length===1;
- const timesHtml=session.times.map(t=>`<div><h3>${t.name}</h3><p>${t.time}</p></div>`).join('');
- return `<div class="event-card reveal"><div class="event-card-inner"><p class="eyebrow">${session.eyebrow}</p><h2>${session.title}</h2><p class="event-date">${session.dayLabel} <b>${session.dayNum}</b> ${session.monthYear}</p><div class="event-times${single?' event-times--single':''}">${timesHtml}</div><span class="fine-rule" aria-hidden="true"></span><h3 class="venue-name">${session.venue}</h3><p class="venue-address">${session.addressHtml}</p><a class="outline-button" href="${session.mapUrl}" target="_blank" rel="noopener noreferrer"><span>Lihat Lokasi di Maps</span></a></div></div>`;
+function buildEventCardHtml(ev){
+ const mainClass=ev.isMain?' event-card--main':' event-card--reception';
+ return `<article class="event-card${mainClass} reveal" data-event-card="${ev.id}"><div class="event-card-inner"><p class="eyebrow">${ev.eyebrow}</p><h3>${ev.title}</h3><p class="event-date">${ev.dayLabel} <b>${ev.dayNum}</b> ${ev.monthYear}</p><div class="event-times event-times--single"><div><p class="event-time-label">${ev.timeLabel}</p><p class="event-time-value">${ev.time}</p></div></div><span class="fine-rule" aria-hidden="true"></span><h4 class="venue-name">${ev.venue}</h4><p class="venue-address">${ev.addressHtml}</p><a class="outline-button" href="${ev.mapUrl}" target="_blank" rel="noopener noreferrer"><span>Lihat Lokasi di Maps</span></a></div></article>`;
 }
 
-function applySessionToUi(sessionKey){
- isAllSessionsMode=sessionKey==='all';
- const primary=isAllSessionsMode?sessions['1']:sessions[sessionKey]||sessions['1'];
- activeSession=primary;
+function applyEventsToUi(receptionKeys){
+ assignedReceptionKeys=receptionKeys;
+ const showAll=receptionKeys.length===3;
+ primaryReception=receptionKeys.length===1?receptionSessions[receptionKeys[0]]:null;
+ const hasJakarta=receptionKeys.includes('3');
+ const hasBogor=receptionKeys.length===0||receptionKeys.includes('1')||receptionKeys.includes('2');
 
- // Cover & Keepsake & Footer dates
- if($('#cover-date'))$('#cover-date').textContent=isAllSessionsMode?'31 · 01 · 2027 & 01 · 02 · 2027':primary.coverDate;
- if($('#letter-date-city'))$('#letter-date-city').textContent=isAllSessionsMode?'31 Jan – 1 Feb 2027 · Bogor & Jakarta':`${primary.dayNum.replace(/^0/,'')} ${primary.monthYear} · ${primary.city}`;
- if($('#keepsake-date'))$('#keepsake-date').textContent=primary.shortDate;
- if($('#keepsake-city'))$('#keepsake-city').textContent=`${primary.city}.`;
- if($('#keepsake-full-date'))$('#keepsake-full-date').textContent=isAllSessionsMode?'31 Januari & 1 Februari 2027':primary.fullDate;
- if($('#keepsake-venue'))$('#keepsake-venue').textContent=isAllSessionsMode?'Bogor & Jakarta Selatan':`di ${primary.venue}`;
- if($('#footer-date'))$('#footer-date').textContent=isAllSessionsMode?'31 Januari – 1 Februari 2027 · Bogor & Jakarta':`${primary.dayNum.replace(/^0/,'')} ${primary.monthYear} · ${primary.city}`;
+ // Cover, Keepsake, and Footer metadata reflect assigned events
+ if(primaryReception&&primaryReception.key==='3'){
+  if($('#cover-date'))$('#cover-date').textContent='31 · 01 · 2027 & 01 · 02 · 2027';
+  if($('#letter-date-city'))$('#letter-date-city').textContent='31 Jan & 1 Feb 2027 · Bogor & Jakarta';
+  if($('#keepsake-date'))$('#keepsake-date').textContent='31.01.2027';
+  if($('#keepsake-city'))$('#keepsake-city').textContent='Bogor & Jakarta.';
+  if($('#keepsake-full-date'))$('#keepsake-full-date').textContent='31 Januari & 1 Februari 2027';
+  if($('#keepsake-venue'))$('#keepsake-venue').textContent='Rumah Rias Idah Sumardi & Amanaia Satrio';
+  if($('#footer-date'))$('#footer-date').textContent='31 Januari & 1 Februari 2027 · Bogor & Jakarta';
+ }else if(hasJakarta&&hasBogor){
+  if($('#cover-date'))$('#cover-date').textContent='31 · 01 · 2027 & 01 · 02 · 2027';
+  if($('#letter-date-city'))$('#letter-date-city').textContent='31 Jan – 1 Feb 2027 · Bogor & Jakarta';
+  if($('#keepsake-date'))$('#keepsake-date').textContent='31.01.2027';
+  if($('#keepsake-city'))$('#keepsake-city').textContent='Bogor & Jakarta.';
+  if($('#keepsake-full-date'))$('#keepsake-full-date').textContent='31 Januari & 1 Februari 2027';
+  if($('#keepsake-venue'))$('#keepsake-venue').textContent='Bogor & Jakarta Selatan';
+  if($('#footer-date'))$('#footer-date').textContent='31 Januari – 1 Februari 2027 · Bogor & Jakarta';
+ }else{
+  if($('#cover-date'))$('#cover-date').textContent=mainEvent.coverDate;
+  if($('#letter-date-city'))$('#letter-date-city').textContent='31 Januari 2027 · Bogor';
+  if($('#keepsake-date'))$('#keepsake-date').textContent=mainEvent.shortDate;
+  if($('#keepsake-city'))$('#keepsake-city').textContent='Bogor.';
+  if($('#keepsake-full-date'))$('#keepsake-full-date').textContent=mainEvent.fullDate;
+  if($('#keepsake-venue'))$('#keepsake-venue').textContent=`di ${mainEvent.venue}`;
+  if($('#footer-date'))$('#footer-date').textContent='31 Januari 2027 · Bogor';
+ }
 
- // Event cards (single split session or all 3 stacked for ?sesi=all preview)
+ // Render 1 Main Card (Akad) + assigned Resepsi cards (1, 2, 3, or all 3)
  const container=$('#event-cards-container');
  if(container){
-  if(isAllSessionsMode){
-   container.innerHTML=Object.values(sessions).map(buildEventCardHtml).join('');
-   container.classList.add('event-cards-stack');
-  }else{
-   container.innerHTML=buildEventCardHtml(primary);
-   container.classList.remove('event-cards-stack');
-  }
+  const cards=[mainEvent,...receptionKeys.map(k=>receptionSessions[k]).filter(Boolean)];
+  container.innerHTML=cards.map(buildEventCardHtml).join('');
+  container.classList.toggle('is-all-four',showAll);
   if(hasRevealed){
    container.querySelectorAll('.reveal').forEach(el=>revealObserver.observe(el));
   }
  }
 
- // Subtle session indicator inside RSVP stationery
+ // RSVP session indicator
  const badge=$('#rsvp-session-badge');
  if(badge){
-  if(isAllSessionsMode){
-   badge.hidden=true;
+  if(showAll||receptionKeys.length===0){
+   if(receptionKeys.length===0){
+    badge.textContent=`${mainEvent.title}: ${mainEvent.fullDate} (${mainEvent.time}) · ${mainEvent.venue}`;
+    badge.hidden=false;
+   }else{
+    badge.hidden=true;
+   }
+  }else if(receptionKeys.length===1&&primaryReception){
+   badge.textContent=`Akad (${mainEvent.time}) & ${primaryReception.title}: ${primaryReception.fullDate} (${primaryReception.time}) · ${primaryReception.venue}`;
+   badge.hidden=false;
   }else{
-   const timeSummary=primary.times.map(t=>`${t.name} (${t.time})`).join(' · ');
-   badge.textContent=`${primary.fullDate} — ${timeSummary} · ${primary.venue}`;
+   const labels=receptionKeys.map(k=>receptionSessions[k]).filter(Boolean).map(s=>`${s.title} (${s.time})`).join(' · ');
+   badge.textContent=`Akad & ${labels}`;
    badge.hidden=false;
   }
  }
@@ -219,7 +254,7 @@ $('#skip-opening').addEventListener('click',e=>{e.stopPropagation();if(accessDen
 $('#replay-keepsake').addEventListener('click',()=>{if(reduced)return;scene.classList.add('is-resetting');scene.classList.remove('is-revealed');requestAnimationFrame(()=>requestAnimationFrame(()=>{scene.classList.remove('is-resetting');scene.classList.add('is-revealed')}))});
 
 function updateCountdown(){
- const target=new Date(activeSession.start||wedding.start).getTime();
+ const target=new Date(mainEvent.start||wedding.start).getTime();
  const diff=Math.max(0,target-Date.now()),seconds=Math.floor(diff/1000);
  const values={days:Math.floor(seconds/86400),hours:Math.floor(seconds/3600)%24,minutes:Math.floor(seconds/60)%60,seconds:seconds%60};
  Object.entries(values).forEach(([key,value])=>{const el=$('#count-'+key);if(el)el.textContent=String(value).padStart(2,'0')});
@@ -228,14 +263,17 @@ countdownTimer=setInterval(updateCountdown,1000);window.addEventListener('pagehi
 
 document.querySelectorAll('.calendar-action').forEach(button=>button.addEventListener('click',()=>{
  const url=new URL('https://calendar.google.com/calendar/render');
- const baseDetails=activeSession.calendarDetails||'';
+ const calTarget=primaryReception||mainEvent;
+ const detailsParts=[mainEvent.calendarDetails];
+ for(const k of assignedReceptionKeys){if(receptionSessions[k])detailsParts.push(receptionSessions[k].calendarDetails);}
+ const baseDetails=detailsParts.join(' | ');
  const fullDetails=wedding.url?`${baseDetails} | ${wedding.url}`:baseDetails;
  Object.entries({
   action:'TEMPLATE',
   text:`Pernikahan ${wedding.groom.nickname} & ${wedding.bride.nickname}`,
-  dates:activeSession.calendarDates,
+  dates:mainEvent.calendarDates.split('/')[0]+'/'+(calTarget.calendarDates.split('/')[1]),
   ctz:'Asia/Jakarta',
-  location:`${activeSession.venue}, ${activeSession.address}`,
+  location:`${mainEvent.venue}, ${mainEvent.address}`,
   details:fullDetails
  }).forEach(([key,value])=>url.searchParams.set(key,value));
  window.open(url.href,'_blank','noopener,noreferrer');
@@ -305,8 +343,8 @@ function applyGuestToUi(guest){
   $('#cover-guest').textContent=name;
   $('#guest-name').value=name;
  }
- const sessionKey=resolveSessionKey(guest);
- applySessionToUi(sessionKey);
+ const receptionKeys=resolveAssignedReceptions(guest);
+ applyEventsToUi(receptionKeys);
 
  if(guest?.rsvpStatus&&guest.rsvpStatus!=='pending'){
   const isNo=guest.rsvpStatus==='not_attending';
@@ -431,7 +469,7 @@ async function loadGuestAndValidate(){
  }
 }
 
-applySessionToUi(resolveSessionKey(null));
+applyEventsToUi(resolveAssignedReceptions(null));
 renderWishes();
 loadGuestAndValidate();
 
@@ -458,9 +496,10 @@ $('#rsvp-form').addEventListener('submit',async event=>{
    remoteWishes=[{name:currentName,rsvp_message:message,createdAt:new Date().toISOString()},...(Array.isArray(remoteWishes)?remoteWishes:[])];
    renderWishes();
   }
+  const destLabel=primaryReception?primaryReception.rsvpLocation:mainEvent.city;
   $('#success-name').textContent=currentName;
   $('#success-message').textContent=attending
-   ?`Mode pratinjau (${pax} Tamu): Kami sangat berbahagia dapat merayakan hari istimewa ini bersama Anda di ${activeSession.rsvpLocation}.`
+   ?`Mode pratinjau (${pax} Tamu): Kami sangat berbahagia dapat merayakan hari istimewa ini bersama Anda di ${destLabel}.`
    :'Mode pratinjau: Terima kasih telah mengabarkan. Doa dan restu Anda sangat berarti bagi kami.';
   form.hidden=true;$('#rsvp-success').hidden=false;$('#rsvp-success').focus({preventScroll:true});
   showToast('Mode pratinjau: gunakan tautan ?uid=... untuk menyimpan RSVP ke server.');
@@ -500,9 +539,10 @@ $('#rsvp-form').addEventListener('submit',async event=>{
 
   await fetchRemoteWishes();
 
+  const destLabel=primaryReception?primaryReception.rsvpLocation:`${mainEvent.venue}, ${mainEvent.city}`;
   $('#success-name').textContent=currentName;
   $('#success-message').textContent=attending
-   ?`Kami sangat berbahagia dapat merayakan hari istimewa ini bersama Anda. Sampai jumpa di ${activeSession.venue}, ${activeSession.rsvpLocation}!`
+   ?`Kami sangat berbahagia dapat merayakan hari istimewa ini bersama Anda. Sampai jumpa di ${destLabel}!`
    :'Terima kasih telah mengabarkan. Doa dan restu Anda sangat berarti bagi kami.';
   form.hidden=true;
   $('#rsvp-success').hidden=false;
