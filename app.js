@@ -168,14 +168,18 @@ function preloadPhoto(src){
  return promise;
 }
 
+const MUSIC_START_TIME=7;
 const bgAudio=new Audio('/assets/vow-coldiac.m4a?v=20261221');
-bgAudio.loop=true;bgAudio.volume=0.5;bgAudio.preload='metadata';
+bgAudio.loop=false;bgAudio.volume=0.5;bgAudio.preload='metadata';
+function ensureMusicStartTime(){if(bgAudio.readyState>=1&&bgAudio.currentTime<MUSIC_START_TIME){try{bgAudio.currentTime=MUSIC_START_TIME}catch{}}}
+bgAudio.addEventListener('loadedmetadata',ensureMusicStartTime);
+bgAudio.addEventListener('ended',()=>{if(accessDenied||musicUserPaused)return;try{bgAudio.currentTime=MUSIC_START_TIME}catch{}const p=bgAudio.play();if(p&&p.catch)p.catch(()=>{})});
 let musicStarted=false,musicUserPaused=false,musicAutoPaused=false;
 function syncMusicButton(){if(!musicToggle||accessDenied)return;const playing=!bgAudio.paused&&!bgAudio.muted;musicToggle.hidden=!musicStarted;musicToggle.setAttribute('aria-pressed',String(playing));musicToggle.setAttribute('aria-label',playing?'Matikan musik':'Aktifkan musik');musicToggle.textContent=playing?'♪':'✕'}
 function isWindowUnfocused(){return document.hidden||(typeof document.hasFocus==='function'&&!document.hasFocus())}
 function pauseMusicForUnfocus(){if(!bgAudio.paused){musicAutoPaused=!musicUserPaused&&!bgAudio.muted;bgAudio.pause()}}
-function resumeMusicOnFocus(){if(accessDenied||!musicStarted||musicUserPaused||!musicAutoPaused||isWindowUnfocused())return;musicAutoPaused=false;if(bgAudio.paused&&!bgAudio.muted){const p=bgAudio.play();if(p&&p.catch)p.catch(()=>{})}}
-function startMusic(){if(accessDenied||musicStarted)return;musicStarted=true;musicUserPaused=false;musicAutoPaused=false;bgAudio.muted=false;syncMusicButton();if(isWindowUnfocused()){musicAutoPaused=true;return}const p=bgAudio.play();if(p&&p.then){p.then(()=>{if(isWindowUnfocused()){musicAutoPaused=!musicUserPaused&&!bgAudio.muted;bgAudio.pause()}}).catch(()=>{})}}
+function resumeMusicOnFocus(){if(accessDenied||!musicStarted||musicUserPaused||!musicAutoPaused||isWindowUnfocused())return;musicAutoPaused=false;if(bgAudio.paused&&!bgAudio.muted){ensureMusicStartTime();const p=bgAudio.play();if(p&&p.catch)p.catch(()=>{})}}
+function startMusic(){if(accessDenied||musicStarted)return;musicStarted=true;musicUserPaused=false;musicAutoPaused=false;bgAudio.muted=false;ensureMusicStartTime();syncMusicButton();if(isWindowUnfocused()){musicAutoPaused=true;return}const p=bgAudio.play();if(p&&p.then){p.then(()=>{ensureMusicStartTime();if(isWindowUnfocused()){musicAutoPaused=!musicUserPaused&&!bgAudio.muted;bgAudio.pause()}}).catch(()=>{})}}
 bgAudio.addEventListener('play',syncMusicButton);
 bgAudio.addEventListener('pause',syncMusicButton);
 window.addEventListener('blur',()=>{if(document.activeElement&&document.activeElement.tagName==='IFRAME')return;pauseMusicForUnfocus()});
@@ -183,7 +187,7 @@ window.addEventListener('pagehide',pauseMusicForUnfocus);
 window.addEventListener('focus',resumeMusicOnFocus);
 window.addEventListener('pageshow',resumeMusicOnFocus);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseMusicForUnfocus();else resumeMusicOnFocus()});
-if(musicToggle){musicToggle.addEventListener('click',()=>{if(accessDenied)return;if(bgAudio.paused||bgAudio.muted){musicStarted=true;musicUserPaused=false;musicAutoPaused=false;bgAudio.muted=false;const p=bgAudio.play();if(p&&p.catch)p.catch(()=>{})}else{musicUserPaused=true;musicAutoPaused=false;bgAudio.pause()}syncMusicButton()})}
+if(musicToggle){musicToggle.addEventListener('click',()=>{if(accessDenied)return;if(bgAudio.paused||bgAudio.muted){musicStarted=true;musicUserPaused=false;musicAutoPaused=false;bgAudio.muted=false;ensureMusicStartTime();const p=bgAudio.play();if(p&&p.then){p.then(()=>ensureMusicStartTime()).catch(()=>{})}}else{musicUserPaused=true;musicAutoPaused=false;bgAudio.pause()}syncMusicButton()})}
 
 const revealObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(entry.isIntersecting){entry.target.classList.add('is-visible');revealObserver.unobserve(entry.target)}}},{threshold:.08,rootMargin:'0px 0px -30px 0px'});
 function showToast(message){clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').classList.add('is-visible');toastTimer=setTimeout(()=>$('#toast').classList.remove('is-visible'),3500)}
