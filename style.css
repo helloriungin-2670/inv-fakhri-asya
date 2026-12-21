@@ -391,16 +391,24 @@
     align-items: stretch;
     gap: 20px;
   }
-  .event-cards-stack.is-all-four .event-card--reception {
+  .event-cards-stack.is-two-receptions {
+    grid-template-columns: repeat(2, 1fr);
+    align-items: stretch;
+    gap: 22px;
+  }
+  .event-cards-stack.is-all-four .event-card--reception,
+  .event-cards-stack.is-two-receptions .event-card--reception {
     align-self: stretch;
     height: 100%;
   }
-  .event-cards-stack.is-all-four .event-card--main {
+  .event-cards-stack.is-all-four .event-card--main,
+  .event-cards-stack.is-two-receptions .event-card--main {
     grid-column: 1 / -1;
     max-width: 580px;
     justify-self: center;
   }
-  .event-cards-stack.is-all-four .event-card--reception .event-card-inner {
+  .event-cards-stack.is-all-four .event-card--reception .event-card-inner,
+  .event-cards-stack.is-two-receptions .event-card--reception .event-card-inner {
     padding: 34px 14px;
     height: 100%;
     display: flex;
@@ -421,14 +429,15 @@
     font-size: 10.5px;
     margin: 8px auto 18px;
   }
-  .event-cards-stack.is-all-four .event-card--reception .outline-button {
+  .event-cards-stack.is-all-four .event-card--reception .outline-button,
+  .event-cards-stack.is-two-receptions .event-card--reception .outline-button {
     align-self: center;
   }
   .event-cards-stack.is-all-four .event-card--reception .outline-button > span {
     padding: 10px 14px;
     font-size: 8px;
   }
-  .event-cards-stack:not(.is-all-four) .event-card {
+  .event-cards-stack:not(.is-all-four):not(.is-two-receptions) .event-card {
     max-width: 580px;
     justify-self: center;
   }

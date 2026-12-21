@@ -37,10 +37,72 @@ const rawSessionParam=(params.get('sesi')||params.get('session')||params.get('s'
 const guestUid=getGuestUid();
 const deviceId=getOrCreateDeviceId();
 
-let assignedReceptionKeys=['1','2','3'];
+let activeReceptionCards=[receptionSessions['1'],receptionSessions['2'],receptionSessions['3']];
 let primaryReception=null;
 let isOpen=false,toastTimer,lightboxIndex=0,lastPhotoTrigger,visibleWishes=5;
 let verifiedGuest=null,remoteWishes=null,accessDenied=false,countdownTimer=null;
+
+const WEEKDAYS_ID=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const MONTHS_ID=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+function escapeHtml(value){
+ return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function safeHttpUrl(value){
+ const s=String(value||'').trim();
+ return /^https?:\/\//i.test(s)?s:'';
+}
+
+function formatDateParts(rawDate){
+ const s=String(rawDate||'').trim();
+ if(!s)return null;
+ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+ if(m){
+  const yyyy=Number(m[1]),mm=Number(m[2]),dd=Number(m[3]);
+  const dt=new Date(Date.UTC(yyyy,mm-1,dd));
+  if(!Number.isNaN(dt.getTime())&&mm>=1&&mm<=12){
+   const wd=WEEKDAYS_ID[dt.getUTCDay()];
+   const monthName=MONTHS_ID[mm-1];
+   return {
+    iso:`${m[1]}-${m[2]}-${m[3]}`,
+    dayLabel:`${wd},`,
+    dayNum:String(dd).padStart(2,'0'),
+    monthYear:`${monthName} ${yyyy}`,
+    fullDate:`${wd}, ${dd} ${monthName} ${yyyy}`
+   };
+  }
+ }
+ return {iso:'',dayLabel:'',dayNum:'',monthYear:'',raw:s,fullDate:s};
+}
+
+function normalizeDynamicEvent(ev,idx){
+ const dateStr=String(ev?.date||'').trim();
+ const dateParts=formatDateParts(dateStr);
+ const timeStr=String(ev?.time||'').trim();
+ const placeStr=String(ev?.place||ev?.venue||'').trim();
+ const noteStr=String(ev?.note||'').trim();
+ const mapStr=safeHttpUrl(ev?.map_link||ev?.mapLink||'');
+ return {
+  id:String(ev?.id||`resepsi-${idx+1}`),
+  isMain:false,
+  eyebrow:'Rangkaian Acara',
+  title:'Resepsi',
+  isoDate:dateParts?.iso||'',
+  dayLabel:dateParts?.dayLabel||'',
+  dayNum:dateParts?.dayNum||'',
+  monthYear:dateParts?.monthYear||'',
+  rawDate:dateParts?.raw||'',
+  fullDate:dateParts?.fullDate||'',
+  timeLabel:'Pukul',
+  time:timeStr,
+  venue:placeStr,
+  addressHtml:noteStr?escapeHtml(noteStr).replace(/\r?\n/g,'<br>'):'',
+  address:noteStr,
+  mapUrl:mapStr,
+  rsvpLocation:placeStr||'Bogor'
+ };
+}
 
 function parseReceptionKeysFromText(text){
  const s=String(text||'').toLowerCase().trim();
@@ -54,58 +116,59 @@ function parseReceptionKeysFromText(text){
  return [...found].sort();
 }
 
-function resolveAssignedReceptions(guest){
- // 1. Explicit URL parameter (?sesi=1, ?sesi=2, ?sesi=3, ?sesi=akad, ?sesi=all)
+function resolveReceptionCards(guest){
+ // 1. Dynamic invitation_events from GET /api/events/fakhri-raisya/rsvp/{uid}
+ //    Only applies to Resepsi (Akad stays hardcoded); all reception cards are titled "Resepsi".
+ if(guest&&Array.isArray(guest.invitation_events)&&guest.invitation_events.length>0){
+  return guest.invitation_events
+   .filter(ev=>ev&&typeof ev==='object'&&!/\bakad\b/i.test(String(ev.title||ev.name||'')))
+   .map((ev,idx)=>normalizeDynamicEvent(ev,idx));
+ }
+
+ // 2. Fallback to hardcoded schedule (all 3 Resepsi cards, or filtered by ?sesi= in preview)
  if(rawSessionParam){
   if(rawSessionParam==='akad'||rawSessionParam==='main'||rawSessionParam==='0')return [];
-  if(rawSessionParam==='all'||rawSessionParam==='semua')return ['1','2','3'];
+  if(rawSessionParam==='all'||rawSessionParam==='semua')return Object.values(receptionSessions);
   const fromUrl=parseReceptionKeysFromText(rawSessionParam);
-  if(fromUrl.length)return fromUrl;
+  if(fromUrl.length)return fromUrl.map(k=>receptionSessions[k]).filter(Boolean);
  }
 
- // 2. invitation_events array from api.riungin.id (each guest can receive 1, 2, or 3)
- if(guest&&Array.isArray(guest.invitation_events)&&guest.invitation_events.length){
-  const found=new Set();
-  for(const ev of guest.invitation_events){
-   const txt=typeof ev==='string'?ev:[ev?.slug,ev?.name,ev?.title,ev?.venue,ev?.location,ev?.startTime,ev?.start_time].filter(Boolean).join(' ');
-   for(const k of parseReceptionKeysFromText(txt))found.add(k);
-  }
-  return [...found].sort();
- }
-
- // 3. Guest metadata fallback (origin, tableCategory, tableName, table, notes)
- const meta=[guest?.origin,guest?.tableCategory,guest?.tableName,guest?.table,guest?.notes].filter(Boolean).join(' ');
- const fromMeta=parseReceptionKeysFromText(meta);
- if(fromMeta.length)return fromMeta;
-
- // 4. Preview default: show all 4 cards (1 main Akad + 3 additional Resepsi cards)
- if(isPreviewMode)return ['1','2','3'];
-
- // 5. Live guest without assigned reception metadata yet: show all 4 or Akad? Wait — default to all 3 receptions if event isn't split per-guest in API yet, else Akad only
- return ['1','2','3'];
+ return Object.values(receptionSessions);
 }
 
 function buildEventCardHtml(ev){
  const mainClass=ev.isMain?' event-card--main':' event-card--reception';
- return `<article class="event-card${mainClass} reveal" data-event-card="${ev.id}"><div class="event-card-inner"><p class="eyebrow">${ev.eyebrow}</p><h3>${ev.title}</h3><p class="event-date">${ev.dayLabel} <b>${ev.dayNum}</b> ${ev.monthYear}</p><div class="event-times event-times--single"><div><p class="event-time-label">${ev.timeLabel}</p><p class="event-time-value">${ev.time}</p></div></div><span class="fine-rule" aria-hidden="true"></span><h4 class="venue-name">${ev.venue}</h4><p class="venue-address">${ev.addressHtml}</p><a class="outline-button" href="${ev.mapUrl}" target="_blank" rel="noopener noreferrer"><span>Lihat Lokasi di Maps</span></a></div></article>`;
+ const dateHtml=ev.dayNum
+  ?`<p class="event-date">${escapeHtml(ev.dayLabel)} <b>${escapeHtml(ev.dayNum)}</b> ${escapeHtml(ev.monthYear)}</p>`
+  :(ev.rawDate?`<p class="event-date">${escapeHtml(ev.rawDate)}</p>`:'');
+ const timeHtml=ev.time
+  ?`<div class="event-times event-times--single"><div><p class="event-time-label">${escapeHtml(ev.timeLabel||'Pukul')}</p><p class="event-time-value">${escapeHtml(ev.time)}</p></div></div>`
+  :'';
+ const hasBottom=Boolean(ev.venue||ev.addressHtml||ev.mapUrl);
+ const ruleHtml=(dateHtml||timeHtml)&&hasBottom?'<span class="fine-rule" aria-hidden="true"></span>':'';
+ const venueHtml=ev.venue?`<h4 class="venue-name">${escapeHtml(ev.venue)}</h4>`:'';
+ const noteHtml=ev.addressHtml?`<p class="venue-address">${ev.addressHtml}</p>`:'';
+ const mapHtml=ev.mapUrl?`<a class="outline-button" href="${escapeHtml(ev.mapUrl)}" target="_blank" rel="noopener noreferrer"><span>Lihat Lokasi di Maps</span></a>`:'';
+ return `<article class="event-card${mainClass} reveal" data-event-card="${escapeHtml(ev.id)}"><div class="event-card-inner"><p class="eyebrow">${escapeHtml(ev.eyebrow)}</p><h3>${escapeHtml(ev.title)}</h3>${dateHtml}${timeHtml}${ruleHtml}${venueHtml}${noteHtml}${mapHtml}</div></article>`;
 }
 
-function applyEventsToUi(receptionKeys){
- assignedReceptionKeys=receptionKeys;
- const showAll=receptionKeys.length===3;
- primaryReception=receptionKeys.length===1?receptionSessions[receptionKeys[0]]:null;
- const hasJakarta=receptionKeys.includes('3');
- const hasBogor=receptionKeys.length===0||receptionKeys.includes('1')||receptionKeys.includes('2');
+function applyEventsToUi(receptions){
+ activeReceptionCards=Array.isArray(receptions)?receptions:[];
+ const count=activeReceptionCards.length;
+ primaryReception=count===1?activeReceptionCards[0]:null;
+
+ const hasJakarta=activeReceptionCards.some(r=>/amanaia|satrio|jakarta|01|februari|2027-02-01/i.test(`${r.venue} ${r.fullDate} ${r.isoDate} ${r.address}`));
+ const hasSecondDay=activeReceptionCards.some(r=>r.isoDate==='2027-02-01'||/februari/i.test(r.fullDate));
 
  // Cover, Keepsake, and Footer metadata reflect assigned events (no date on cover)
- if(primaryReception&&primaryReception.key==='3'){
+ if(primaryReception&&hasJakarta){
   if($('#letter-date-city'))$('#letter-date-city').textContent='Bogor & Jakarta';
   if($('#keepsake-date'))$('#keepsake-date').textContent='31.01.2027';
   if($('#keepsake-city'))$('#keepsake-city').textContent='Bogor & Jakarta.';
   if($('#keepsake-full-date'))$('#keepsake-full-date').textContent='31 Januari & 1 Februari 2027';
-  if($('#keepsake-venue'))$('#keepsake-venue').textContent='Rumah Rias Idah Sumardi & Amanaia Satrio';
+  if($('#keepsake-venue'))$('#keepsake-venue').textContent=`${mainEvent.venue} & ${primaryReception.venue||'Amanaia Satrio'}`;
   if($('#footer-date'))$('#footer-date').textContent='31 Januari & 1 Februari 2027 · Bogor & Jakarta';
- }else if(hasJakarta&&hasBogor){
+ }else if(hasJakarta||hasSecondDay){
   if($('#letter-date-city'))$('#letter-date-city').textContent='Bogor & Jakarta';
   if($('#keepsake-date'))$('#keepsake-date').textContent='31.01.2027';
   if($('#keepsake-city'))$('#keepsake-city').textContent='Bogor & Jakarta.';
@@ -121,12 +184,13 @@ function applyEventsToUi(receptionKeys){
   if($('#footer-date'))$('#footer-date').textContent='31 Januari 2027 · Bogor';
  }
 
- // Render 1 Main Card (Akad) + assigned Resepsi cards (1, 2, 3, or all 3)
+ // Render 1 hardcoded Main Card (Akad) + dynamic or fallback Resepsi cards
  const container=$('#event-cards-container');
  if(container){
-  const cards=[mainEvent,...receptionKeys.map(k=>receptionSessions[k]).filter(Boolean)];
+  const cards=[mainEvent,...activeReceptionCards];
   container.innerHTML=cards.map(buildEventCardHtml).join('');
-  container.classList.toggle('is-all-four',showAll);
+  container.classList.toggle('is-all-four',count>=3);
+  container.classList.toggle('is-two-receptions',count===2);
   if(hasRevealed){
    container.querySelectorAll('.reveal').forEach(el=>revealObserver.observe(el));
   }
@@ -135,20 +199,15 @@ function applyEventsToUi(receptionKeys){
  // RSVP session indicator
  const badge=$('#rsvp-session-badge');
  if(badge){
-  if(showAll||receptionKeys.length===0){
-   if(receptionKeys.length===0){
-    badge.textContent=`${mainEvent.title}: ${mainEvent.fullDate} (${mainEvent.time}) · ${mainEvent.venue}`;
-    badge.hidden=false;
-   }else{
-    badge.hidden=true;
-   }
-  }else if(receptionKeys.length===1&&primaryReception){
-   badge.textContent=`Akad (${mainEvent.time}) & ${primaryReception.title}: ${primaryReception.fullDate} (${primaryReception.time}) · ${primaryReception.venue}`;
+  if(count===0){
+   badge.textContent=`${mainEvent.title}: ${mainEvent.fullDate} (${mainEvent.time}) · ${mainEvent.venue}`;
+   badge.hidden=false;
+  }else if(count===1&&primaryReception){
+   const parts=[primaryReception.fullDate,primaryReception.time?`(${primaryReception.time})`:'',primaryReception.venue].filter(Boolean).join(' ');
+   badge.textContent=`Akad (${mainEvent.time}) & ${primaryReception.title}: ${parts}`;
    badge.hidden=false;
   }else{
-   const labels=receptionKeys.map(k=>receptionSessions[k]).filter(Boolean).map(s=>`${s.title} (${s.time})`).join(' · ');
-   badge.textContent=`Akad & ${labels}`;
-   badge.hidden=false;
+   badge.hidden=true;
   }
  }
 
@@ -265,9 +324,12 @@ countdownTimer=setInterval(updateCountdown,1000);window.addEventListener('pagehi
 
 document.querySelectorAll('.calendar-action').forEach(button=>button.addEventListener('click',()=>{
  const url=new URL('https://calendar.google.com/calendar/render');
- const calTarget=primaryReception||mainEvent;
+ const calTarget=primaryReception&&primaryReception.calendarDates?primaryReception:mainEvent;
  const detailsParts=[mainEvent.calendarDetails];
- for(const k of assignedReceptionKeys){if(receptionSessions[k])detailsParts.push(receptionSessions[k].calendarDetails);}
+ for(const ev of activeReceptionCards){
+  if(ev.calendarDetails)detailsParts.push(ev.calendarDetails);
+  else detailsParts.push(`${ev.title}: ${[ev.fullDate,ev.time,ev.venue].filter(Boolean).join(' · ')}`);
+ }
  const baseDetails=detailsParts.join(' | ');
  const fullDetails=wedding.url?`${baseDetails} | ${wedding.url}`:baseDetails;
  Object.entries({
@@ -345,8 +407,8 @@ function applyGuestToUi(guest){
   $('#cover-guest').textContent=name;
   $('#guest-name').value=name;
  }
- const receptionKeys=resolveAssignedReceptions(guest);
- applyEventsToUi(receptionKeys);
+ const receptions=resolveReceptionCards(guest);
+ applyEventsToUi(receptions);
 
  if(guest?.rsvpStatus&&guest.rsvpStatus!=='pending'){
   const isNo=guest.rsvpStatus==='not_attending';
@@ -471,7 +533,7 @@ async function loadGuestAndValidate(){
  }
 }
 
-applyEventsToUi(resolveAssignedReceptions(null));
+applyEventsToUi(resolveReceptionCards(null));
 renderWishes();
 loadGuestAndValidate();
 
