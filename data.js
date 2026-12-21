@@ -4,7 +4,7 @@ export const wedding={
  apiBase:'https://api.riungin.id',
  eventSlug:'fakhri-asya',
  groom:{nickname:'Fakhri',fullName:'Muhammad Fakhri Tadiansyah',father:'Bapak Ir. Deddy Hartady, M.M., Ph.D.',mother:'Ibu Tatik Afriyanti'},
- bride:{nickname:'Asya',fullName:'Raisya Lutfia Fanani',father:'Bapak Jaenal Fanani',mother:'Ibu Nani Heryani'},
+ bride:{nickname:'Raisya',fullName:'Raisya Lutfia Fanani',father:'Bapak Jaenal Fanani',mother:'Ibu Nani Heryani'},
  date:'2027-01-31',start:'2027-01-31T08:00:00+07:00',end:'2027-01-31T15:00:00+07:00',
  venue:'Rumah Rias Idah Sumardi',
  address:'Jl. Bioskop Atom No.22, Karang Asem Timur, Kec. Citeureup, Kab. Bogor, Jawa Barat 16810',
@@ -48,8 +48,8 @@ export const receptionSessions={
   id:'resepsi-1',
   key:'1',
   isMain:false,
-  eyebrow:'Rangkaian Acara · Resepsi 1',
-  title:'Resepsi · Sesi 1',
+  eyebrow:'Rangkaian Acara',
+  title:'Resepsi',
   dayLabel:'Minggu,',
   dayNum:'31',
   monthYear:'Januari 2027',
@@ -62,7 +62,7 @@ export const receptionSessions={
   start:'2027-01-31T11:00:00+07:00',
   end:'2027-01-31T13:00:00+07:00',
   calendarDates:'20270131T040000Z/20270131T060000Z',
-  calendarDetails:'Resepsi Sesi 1 Pernikahan Muhammad Fakhri Tadiansyah & Raisya Lutfia Fanani. Minggu, 31 Januari 2027 pukul 11.00 – 13.00 WIB di Rumah Rias Idah Sumardi, Bogor.',
+  calendarDetails:'Resepsi Pernikahan Muhammad Fakhri Tadiansyah & Raisya Lutfia Fanani. Minggu, 31 Januari 2027 pukul 11.00 – 13.00 WIB di Rumah Rias Idah Sumardi, Bogor.',
   venue:'Rumah Rias Idah Sumardi',
   addressHtml:'Jl. Bioskop Atom No.22, Karang Asem Timur,<br>Kec. Citeureup, Kab. Bogor, Jawa Barat 16810',
   address:'Jl. Bioskop Atom No.22, Karang Asem Timur, Kec. Citeureup, Kab. Bogor, Jawa Barat 16810',
@@ -73,8 +73,8 @@ export const receptionSessions={
   id:'resepsi-2',
   key:'2',
   isMain:false,
-  eyebrow:'Rangkaian Acara · Resepsi 2',
-  title:'Resepsi · Sesi 2',
+  eyebrow:'Rangkaian Acara',
+  title:'Resepsi',
   dayLabel:'Minggu,',
   dayNum:'31',
   monthYear:'Januari 2027',
@@ -87,7 +87,7 @@ export const receptionSessions={
   start:'2027-01-31T13:00:00+07:00',
   end:'2027-01-31T15:00:00+07:00',
   calendarDates:'20270131T060000Z/20270131T080000Z',
-  calendarDetails:'Resepsi Sesi 2 Pernikahan Muhammad Fakhri Tadiansyah & Raisya Lutfia Fanani. Minggu, 31 Januari 2027 pukul 13.00 – 15.00 WIB di Rumah Rias Idah Sumardi, Bogor.',
+  calendarDetails:'Resepsi Pernikahan Muhammad Fakhri Tadiansyah & Raisya Lutfia Fanani. Minggu, 31 Januari 2027 pukul 13.00 – 15.00 WIB di Rumah Rias Idah Sumardi, Bogor.',
   venue:'Rumah Rias Idah Sumardi',
   addressHtml:'Jl. Bioskop Atom No.22, Karang Asem Timur,<br>Kec. Citeureup, Kab. Bogor, Jawa Barat 16810',
   address:'Jl. Bioskop Atom No.22, Karang Asem Timur, Kec. Citeureup, Kab. Bogor, Jawa Barat 16810',
@@ -98,8 +98,8 @@ export const receptionSessions={
   id:'resepsi-3',
   key:'3',
   isMain:false,
-  eyebrow:'Rangkaian Acara · Resepsi 3',
-  title:'Resepsi · Sesi 3',
+  eyebrow:'Rangkaian Acara',
+  title:'Resepsi',
   dayLabel:'Senin,',
   dayNum:'01',
   monthYear:'Februari 2027',
@@ -112,7 +112,7 @@ export const receptionSessions={
   start:'2027-02-01T18:30:00+07:00',
   end:'2027-02-01T21:00:00+07:00',
   calendarDates:'20270201T113000Z/20270201T140000Z',
-  calendarDetails:'Resepsi Sesi 3 Pernikahan Muhammad Fakhri Tadiansyah & Raisya Lutfia Fanani. Senin, 1 Februari 2027 pukul 18.30 – 21.00 WIB di Amanaia Satrio, Jakarta Selatan.',
+  calendarDetails:'Resepsi Pernikahan Muhammad Fakhri Tadiansyah & Raisya Lutfia Fanani. Senin, 1 Februari 2027 pukul 18.30 – 21.00 WIB di Amanaia Satrio, Jakarta Selatan.',
   venue:'Amanaia Satrio',
   addressHtml:'Jl. Prof. DR. Satrio No.181, RT.1/RW.6, Karet Semanggi,<br>Kec. Setiabudi, Kota Jakarta Selatan, DKI Jakarta 12930',
   address:'Jl. Prof. DR. Satrio No.181, RT.1/RW.6, Karet Semanggi, Kec. Setiabudi, Kota Jakarta Selatan, DKI Jakarta 12930',
@@ -122,9 +122,9 @@ export const receptionSessions={
 };
 
 export const photos=[
- {src:'/assets/gallery-1.webp?v=20261221',alt:'Fakhri dan Asya duduk berbincang di tepi karang pantai'},
- {src:'/assets/gallery-2.webp?v=20261221',alt:'Fakhri dan Asya bergandengan tangan di tepi pantai saat senja'},
- {src:'/assets/quote-bg.webp?v=20261221',alt:'Siluet Fakhri dan Asya menikmati matahari terbenam di tepi laut'}
+ {src:'/assets/gallery-1.webp?v=20261221',alt:'Fakhri dan Raisya duduk berbincang di tepi karang pantai'},
+ {src:'/assets/gallery-2.webp?v=20261221',alt:'Fakhri dan Raisya bergandengan tangan di tepi pantai saat senja'},
+ {src:'/assets/photo.webp?v=20261221i',alt:'Momen hangat Fakhri dan Raisya bermain bersama kucing di pantai'}
 ];
 
 export const sampleWishes=[];

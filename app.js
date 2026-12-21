@@ -1,4 +1,4 @@
-import {wedding,mainEvent,receptionSessions,photos,sampleWishes} from './data.js?v=20261221e';
+import {wedding,mainEvent,receptionSessions,photos,sampleWishes} from './data.js?v=20261221i';
 import './scroll-motion.js';
 const $=selector=>document.querySelector(selector);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -368,7 +368,7 @@ function renderWishes(){
  if(!rows.length){
   const empty=document.createElement('p');
   empty.className='wishes-empty';
-  empty.textContent='Belum ada ucapan. Jadilah yang pertama mengirimkan doa hangat untuk Fakhri & Asya.';
+  empty.textContent='Belum ada ucapan. Jadilah yang pertama mengirimkan doa hangat untuk Fakhri & Raisya.';
   list.append(empty);
   $('#more-wishes').hidden=true;
   return;
