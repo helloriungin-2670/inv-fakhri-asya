@@ -1,0 +1,11 @@
+{
+  "name": "inv-fakhri-asya",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "check": "node --check app.js && node --check data.js"
+  },
+  "description": "Undangan Pernikahan Fakhri & Asya — Wedding Embroidery Classic (Private & Split)"
+}
