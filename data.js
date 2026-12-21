@@ -123,8 +123,8 @@ export const receptionSessions={
 
 export const photos=[
  {src:'/assets/gallery-1.webp?v=20261221',alt:'Fakhri dan Raisya duduk berbincang di tepi karang pantai'},
- {src:'/assets/gallery-2.webp?v=20261221',alt:'Fakhri dan Raisya bergandengan tangan di tepi pantai saat senja'},
- {src:'/assets/photo.webp?v=20261221i',alt:'Momen hangat Fakhri dan Raisya bermain bersama kucing di pantai'}
+ {src:'/assets/photo.webp?v=20261221i',alt:'Momen hangat Fakhri dan Raisya bermain bersama kucing di pantai'},
+ {src:'/assets/gallery-2.webp?v=20261221',alt:'Fakhri dan Raisya bergandengan tangan di tepi pantai saat senja'}
 ];
 
 export const sampleWishes=[];
