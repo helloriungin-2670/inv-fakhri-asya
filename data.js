@@ -2,7 +2,7 @@ export const wedding={
  theme:'Wedding Embroidery Classic',demo:false,
  url:'https://fakhri-asya.riungin.my.id',
  apiBase:'https://api.riungin.id',
- eventSlug:'fakhri-asya',
+ eventSlug:'fakhri-raisya',
  groom:{nickname:'Fakhri',fullName:'Muhammad Fakhri Tadiansyah',father:'Bapak Ir. Deddy Hartady, M.M., Ph.D.',mother:'Ibu Tatik Afriyanti'},
  bride:{nickname:'Raisya',fullName:'Raisya Lutfia Fanani',father:'Bapak Jaenal Fanani',mother:'Ibu Nani Heryani'},
  date:'2027-01-31',start:'2027-01-31T08:00:00+07:00',end:'2027-01-31T15:00:00+07:00',

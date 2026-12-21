@@ -1,11 +1,11 @@
-import {wedding,mainEvent,receptionSessions,photos,sampleWishes} from './data.js?v=20261221j';
+import {wedding,mainEvent,receptionSessions,photos,sampleWishes} from './data.js?v=20261221l';
 import './scroll-motion.js';
 const $=selector=>document.querySelector(selector);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cover=$('#cover'),main=$('#invitation'),scene=$('#keepsake-scene'),musicToggle=$('#music-toggle'),accessFallback=$('#access-fallback');
 
 const API_BASE=(wedding.apiBase||'https://api.riungin.id').replace(/\/+$/,'');
-const EVENT_SLUG=wedding.eventSlug||'fakhri-asya';
+const EVENT_SLUG=wedding.eventSlug||'fakhri-raisya';
 
 function getOrCreateDeviceId(){
  try{
@@ -43,13 +43,14 @@ let isOpen=false,toastTimer,lightboxIndex=0,lastPhotoTrigger,visibleWishes=5;
 let verifiedGuest=null,remoteWishes=null,accessDenied=false,countdownTimer=null;
 
 function parseReceptionKeysFromText(text){
- const s=String(text||'').toLowerCase();
+ const s=String(text||'').toLowerCase().trim();
  if(!s)return [];
- if(/\ball\b|semua/.test(s))return ['1','2','3'];
+ if(/^(?:all|semua)$/.test(s))return ['1','2','3'];
+ if(/^[123](?:\s*,\s*[123])*$/.test(s))return [...new Set(s.split(/\s*,\s*/))].sort();
  const found=new Set();
- if(/(?:^|[\s,;|/_-])3(?:$|[\s,;|/_-])|sesi\s*[-_]?\s*3|resepsi\s*[-_]?\s*3|amanaia|satrio|jakarta|februari|01\s*[-/]\s*02|18[.:]30/.test(s))found.add('3');
- if(/(?:^|[\s,;|/_-])2(?:$|[\s,;|/_-])|sesi\s*[-_]?\s*2|resepsi\s*[-_]?\s*2|13[.:]00\s*[-–]\s*15[.:]00|13[.:]00/.test(s))found.add('2');
- if(/(?:^|[\s,;|/_-])1(?:$|[\s,;|/_-])|sesi\s*[-_]?\s*1|resepsi\s*[-_]?\s*1|11[.:]00\s*[-–]\s*13[.:]00|11[.:]00/.test(s))found.add('1');
+ if(/sesi\s*[-_]?\s*3|resepsi\s*[-_]?\s*3|amanaia|satrio|jakarta|februari|18[.:]30/.test(s))found.add('3');
+ if(/sesi\s*[-_]?\s*2|resepsi\s*[-_]?\s*2|13[.:]00\s*[-–]\s*15[.:]00/.test(s))found.add('2');
+ if(/sesi\s*[-_]?\s*1|resepsi\s*[-_]?\s*1|11[.:]00\s*[-–]\s*13[.:]00/.test(s))found.add('1');
  return [...found].sort();
 }
 
@@ -538,6 +539,7 @@ $('#rsvp-form').addEventListener('submit',async event=>{
    throw new Error(result?.error||`HTTP ${res.status}`);
   }
 
+  if(window.ttq)window.ttq.track('CompleteRegistration',{content_name:'RSVP'});
   await fetchRemoteWishes();
 
   const destLabel=primaryReception?primaryReception.rsvpLocation:`${mainEvent.venue}, ${mainEvent.city}`;
