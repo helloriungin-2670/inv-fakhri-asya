@@ -96,7 +96,6 @@ export const sessions={
 export const photos=[
  {src:'/assets/gallery-1.webp?v=20261221',alt:'Fakhri dan Asya duduk berbincang di tepi karang pantai'},
  {src:'/assets/gallery-2.webp?v=20261221',alt:'Fakhri dan Asya bergandengan tangan di tepi pantai saat senja'},
- {src:'/assets/photo.webp?v=20261221',alt:'Momen hangat Fakhri dan Asya bermain bersama kucing di pantai'},
  {src:'/assets/quote-bg.webp?v=20261221',alt:'Siluet Fakhri dan Asya menikmati matahari terbenam di tepi laut'}
 ];
 

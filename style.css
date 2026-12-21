@@ -337,50 +337,15 @@
   max-width: 360px;
 }
 
-/* Gallery 2x2 balanced grid for 4 photos */
-.gallery-grid.gallery-grid--four {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15px;
-  max-width: 660px;
-  margin: auto;
-}
-.gallery-grid.gallery-grid--four .gallery-photo,
-.gallery-grid.gallery-grid--four .gallery-photo:first-child,
-.gallery-grid.gallery-grid--four .gallery-photo:nth-child(2),
-.gallery-grid.gallery-grid--four .gallery-photo:nth-child(3) {
-  grid-column: auto;
-  width: 100%;
-  aspect-ratio: 3/4;
-  transform: none;
-  border-radius: 6px;
+/* Gallery classic 3-photo layout */
+.gallery-photo {
   background: #6f392d;
-}
-.gallery-grid.gallery-grid--four .gallery-photo:nth-child(1) {
-  border-radius: 40% 40% 6px 6px / 54px 54px 6px 6px;
-}
-.gallery-grid.gallery-grid--four .gallery-photo:nth-child(2) {
-  border-radius: 40% 40% 6px 6px / 54px 54px 6px 6px;
-}
-.gallery-grid.gallery-grid--four .gallery-photo:nth-child(3) {
-  border-radius: 6px 6px 6px 26%;
-}
-.gallery-grid.gallery-grid--four .gallery-photo:nth-child(4) {
-  border-radius: 6px 6px 26% 6px;
 }
 .gallery-photo img.photo-pos-shore {
   object-position: 34% 62%;
 }
-.gallery-photo img.photo-pos-cat {
-  object-position: 38% 60%;
-}
 .gallery-photo img.photo-pos-sunset {
   object-position: 50% 62%;
-}
-@media (min-width: 700px) {
-  .gallery-grid.gallery-grid--four {
-    gap: 20px;
-  }
 }
 
 /* Dress code quote card */
