@@ -225,11 +225,12 @@ function preloadPhoto(src){
  return promise;
 }
 
-const MUSIC_START_TIME=7;
+const MUSIC_START_TIME=124;
 const bgAudio=new Audio('/assets/vow-coldiac.m4a?v=20261221');
-bgAudio.loop=false;bgAudio.volume=0.5;bgAudio.preload='metadata';
+bgAudio.loop=false;bgAudio.volume=0.5;bgAudio.preload='auto';
 function ensureMusicStartTime(){if(bgAudio.readyState>=1&&bgAudio.currentTime<MUSIC_START_TIME){try{bgAudio.currentTime=MUSIC_START_TIME}catch{}}}
 bgAudio.addEventListener('loadedmetadata',ensureMusicStartTime);
+bgAudio.addEventListener('canplay',ensureMusicStartTime);
 bgAudio.addEventListener('ended',()=>{if(accessDenied||musicUserPaused)return;try{bgAudio.currentTime=MUSIC_START_TIME}catch{}const p=bgAudio.play();if(p&&p.catch)p.catch(()=>{})});
 let musicStarted=false,musicUserPaused=false,musicAutoPaused=false;
 function syncMusicButton(){if(!musicToggle||accessDenied)return;const playing=!bgAudio.paused&&!bgAudio.muted;musicToggle.hidden=!musicStarted;musicToggle.setAttribute('aria-pressed',String(playing));musicToggle.setAttribute('aria-label',playing?'Matikan musik':'Aktifkan musik');musicToggle.textContent=playing?'♪':'✕'}
