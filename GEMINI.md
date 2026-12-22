@@ -49,3 +49,12 @@ Dokumen ini adalah standar acuan otomatis untuk pengembangan dan konfigurasi tem
 8. `Pax (Jumlah Tamu)`
 9. `Ucapan & Doa`
 10. `Waktu Konfirmasi`
+
+---
+
+## 5. Default Meta OG Thumbnail (Katalog & Clone)
+
+- **Gambar Default**: `assets/og-cover.jpg` (`1200×630` JPEG — foto amplop cokelat embroidery dengan segel lilin calla lily **tanpa tulisan atau inisial**).
+- **Standar Tag Meta (`index.html`)**:
+  - Selalu gunakan `assets/og-cover.jpg` sebagai default `og:image` dan `twitter:image` di katalog dan setiap clone tema Embroidery Cokelat (kecuali klien secara eksplisit meminta thumbnail kustom lain).
+  - Saat dikloning ke domain produksi klien, pastikan `canonical`, `og:url`, `og:image`, `og:image:secure_url`, `twitter:url`, dan `twitter:image` memakai **URL HTTPS absolut sesuai domain live** (`https://[domain-produksi]/assets/og-cover.jpg`).

@@ -1,6 +1,6 @@
 export const wedding={
  theme:'Wedding Embroidery Classic',demo:false,
- url:'https://fakhri-asya.riungin.my.id',
+ url:'https://fakhri-raisya.riungin.my.id',
  apiBase:'https://api.riungin.id',
  eventSlug:'fakhri-raisya',
  groom:{nickname:'Fakhri',fullName:'Muhammad Fakhri Tadiansyah',father:'Bapak Ir. Deddy Hartady, M.M., Ph.D.',mother:'Ibu Tatik Afriyanti'},
