@@ -50,7 +50,7 @@
 @media(prefers-reduced-motion:reduce){.cover-letter,.cover-bottom,.cover-fade{transition:none!important}}
 
 /* Blend the top edge into the same linen so the envelope fills the screen. */
-.cover-paper{background-image:linear-gradient(#5c2c2310,#5c2c2310),url('assets/envelope.webp');background-size:100% 100%,320% 380%;background-position:center,50% 100%;background-repeat:no-repeat}
+.cover-paper{background-image:linear-gradient(#5c2c2310,#5c2c2310),url('assets/envelope.webp?v=20261226hd');background-size:100% 100%,320% 380%;background-position:center,50% 100%;background-repeat:no-repeat}
 .cover-flap{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 20%,#000 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 20%,#000 100%)}
 @media(min-width:700px){.cover-heading{top:18svh}.cover h1{font-size:74px}.cover-letter{top:15svh;height:57svh}}
 /* Lift the flap toward the viewer and then upward, around its top crease. */
