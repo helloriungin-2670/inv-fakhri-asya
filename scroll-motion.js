@@ -1,1 +1,168 @@
-"use strict";(()=>{const o=document.querySelector("#invitation")||document.querySelector("main");if(!o||!("IntersectionObserver"in window))return;const g=matchMedia("(prefers-reduced-motion: reduce)"),v="[data-no-scroll-reveal], #keepsake-scene, nav, dialog, .cover, #cover, #toast, .music-toggle, #music-toggle, #rsvp-success",E=["button, a, .gallery-photo, .countdown > div","img","svg","h1","h2","h3","h4","p","blockquote","figcaption","label","fieldset","input","select","textarea",".fine-rule",".flourish"].join(", "),b="img, svg, .gallery-photo";let u=null,h=[];const f=new Set;function S(){f.forEach(n=>clearTimeout(n)),f.clear()}function x(n,s){const i=setTimeout(()=>{f.delete(i),n.dataset.sr==="in"&&(n.dataset.sr="done")},s+860);f.add(i)}function C(n){n.length&&(n.sort((s,i)=>{const a=s.getBoundingClientRect(),l=i.getBoundingClientRect();return Math.abs(a.top-l.top)>16?a.top-l.top:a.left-l.left}),n.forEach((s,i)=>{const a=Math.min(i*85,510);s.style.setProperty("--sr-delay",`${a}ms`),s.dataset.sr="in",x(s,a)}))}function p(){u&&u.disconnect(),S();const n=!g.matches&&!o.inert;if(o.classList.add("sr-root"),o.classList.toggle("sr-active",n),!n){h.forEach(e=>{e.dataset.sr="done"});return}o.querySelectorAll(".reveal").forEach(e=>e.classList.add("is-visible"));const s=o.getBoundingClientRect(),i=s.left+s.width/2,a=[...o.querySelectorAll(E)],l=[],m=new Set;for(const e of a){if(e.closest(v))continue;let r=e.parentElement,d=!1;for(;r&&r!==o;){if(m.has(r)){d=!0;break}r=r.parentElement}if(d)continue;const t=getComputedStyle(e);if(t.display==="none"||t.visibility==="hidden"||t.position==="fixed"||t.position==="sticky"||t.animationName&&t.animationName!=="none")continue;const c=e.getBoundingClientRect();if(c.width===0&&c.height===0||e.tagName.toLowerCase()==="svg"&&c.width<18&&c.height<18)continue;const w=!!(t.translate&&t.translate!=="none"),T=!!(t.scale&&t.scale!=="none");if(w||T)e.dataset.srFade="true";else if(e.matches(b)){const y=c.left+c.width/2-i;e.style.setProperty("--sr-x",y<-42?"-16px":y>42?"16px":"0px"),e.style.setProperty("--sr-y","18px"),e.style.setProperty("--sr-scale","0.96")}else e.style.setProperty("--sr-x","0px"),e.style.setProperty("--sr-y","18px"),e.style.setProperty("--sr-scale","1");e.classList.add("sr-item"),e.dataset.sr=c.bottom<0?"done":"out",l.push(e),m.add(e)}h=l,u=new IntersectionObserver(e=>{const r=[];for(const d of e){const t=d.target;d.isIntersecting?t.dataset.sr==="out"&&r.push(t):d.boundingClientRect.top>=innerHeight+60&&!t.matches(":focus-within")&&!t.matches("input, select, textarea")&&(t.style.setProperty("--sr-delay","0ms"),t.dataset.sr="out")}r.length&&requestAnimationFrame(()=>C(r))},{threshold:.04,rootMargin:"0px 0px -32px 0px"}),h.forEach(e=>u.observe(e))}new MutationObserver(p).observe(o,{attributes:!0,attributeFilter:["inert"]}),g.addEventListener("change",p),o.addEventListener("focusin",n=>{const s=n.target.closest?.(".sr-item");s&&s.dataset.sr==="out"&&(s.style.setProperty("--sr-delay","0ms"),s.dataset.sr="done")}),p()})();
+'use strict';
+
+(() => {
+  const main = document.querySelector('#invitation') || document.querySelector('main');
+  if (!main || !('IntersectionObserver' in window)) return;
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const EXCLUDE_ANCESTOR =
+    '[data-no-scroll-reveal], #keepsake-scene, nav, dialog, .cover, #cover, #toast, .music-toggle, #music-toggle, #rsvp-success';
+  const ATOMIC_SELECTOR = 'button, a, .gallery-photo, .countdown > div';
+  const TARGET_SELECTOR = [
+    ATOMIC_SELECTOR,
+    'img',
+    'svg',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'p',
+    'blockquote',
+    'figcaption',
+    'label',
+    'fieldset',
+    'input',
+    'select',
+    'textarea',
+    '.fine-rule',
+    '.flourish',
+  ].join(', ');
+  const ASSET_SELECTOR = 'img, svg, .gallery-photo';
+
+  let observer = null;
+  let items = [];
+  const timers = new Set();
+
+  function clearTimers() {
+    timers.forEach(id => clearTimeout(id));
+    timers.clear();
+  }
+
+  function scheduleDone(el, delayMs) {
+    const id = setTimeout(() => {
+      timers.delete(id);
+      if (el.dataset.sr === 'in') el.dataset.sr = 'done';
+    }, delayMs + 860);
+    timers.add(id);
+  }
+
+  function revealBatch(elements) {
+    if (!elements.length) return;
+    elements.sort((a, b) => {
+      const ra = a.getBoundingClientRect();
+      const rb = b.getBoundingClientRect();
+      if (Math.abs(ra.top - rb.top) > 16) return ra.top - rb.top;
+      return ra.left - rb.left;
+    });
+    elements.forEach((el, idx) => {
+      const delay = Math.min(idx * 85, 510);
+      el.style.setProperty('--sr-delay', `${delay}ms`);
+      el.dataset.sr = 'in';
+      scheduleDone(el, delay);
+    });
+  }
+
+  function setup() {
+    if (observer) observer.disconnect();
+    clearTimers();
+
+    const active = !reducedMotion.matches && !main.inert;
+    main.classList.add('sr-root');
+    main.classList.toggle('sr-active', active);
+
+    if (!active) {
+      items.forEach(el => {
+        el.dataset.sr = 'done';
+      });
+      return;
+    }
+
+    // Ensure legacy .reveal wrappers don't block individual children
+    main.querySelectorAll('.reveal').forEach(el => el.classList.add('is-visible'));
+
+    const rootRect = main.getBoundingClientRect();
+    const rootCenterX = rootRect.left + rootRect.width / 2;
+    const candidates = [...main.querySelectorAll(TARGET_SELECTOR)];
+    const selected = [];
+    const selectedSet = new Set();
+
+    for (const el of candidates) {
+      if (el.closest(EXCLUDE_ANCESTOR)) continue;
+      let ancestor = el.parentElement;
+      let insideSelected = false;
+      while (ancestor && ancestor !== main) {
+        if (selectedSet.has(ancestor)) {
+          insideSelected = true;
+          break;
+        }
+        ancestor = ancestor.parentElement;
+      }
+      if (insideSelected) continue;
+
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (cs.position === 'fixed' || cs.position === 'sticky') continue;
+      if (cs.animationName && cs.animationName !== 'none') continue;
+
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+      if (el.tagName.toLowerCase() === 'svg' && rect.width < 18 && rect.height < 18) continue;
+
+      const hasTranslate = Boolean(cs.translate && cs.translate !== 'none');
+      const hasScale = Boolean(cs.scale && cs.scale !== 'none');
+      if (hasTranslate || hasScale) {
+        el.dataset.srFade = 'true';
+      } else if (el.matches(ASSET_SELECTOR)) {
+        const dx = rect.left + rect.width / 2 - rootCenterX;
+        el.style.setProperty('--sr-x', dx < -42 ? '-16px' : dx > 42 ? '16px' : '0px');
+        el.style.setProperty('--sr-y', '18px');
+        el.style.setProperty('--sr-scale', '0.96');
+      } else {
+        el.style.setProperty('--sr-x', '0px');
+        el.style.setProperty('--sr-y', '18px');
+        el.style.setProperty('--sr-scale', '1');
+      }
+
+      el.classList.add('sr-item');
+      el.dataset.sr = rect.bottom < 0 ? 'done' : 'out';
+      selected.push(el);
+      selectedSet.add(el);
+    }
+
+    items = selected;
+    observer = new IntersectionObserver(
+      entries => {
+        const entering = [];
+        for (const entry of entries) {
+          const el = entry.target;
+          if (entry.isIntersecting) {
+            if (el.dataset.sr === 'out') entering.push(el);
+          } else if (
+            entry.boundingClientRect.top >= innerHeight + 60 &&
+            !el.matches(':focus-within') &&
+            !el.matches('input, select, textarea')
+          ) {
+            el.style.setProperty('--sr-delay', '0ms');
+            el.dataset.sr = 'out';
+          }
+        }
+        if (entering.length) requestAnimationFrame(() => revealBatch(entering));
+      },
+      { threshold: 0.04, rootMargin: '0px 0px -32px 0px' }
+    );
+
+    items.forEach(el => observer.observe(el));
+  }
+
+  new MutationObserver(setup).observe(main, { attributes: true, attributeFilter: ['inert'] });
+  reducedMotion.addEventListener('change', setup);
+  main.addEventListener('focusin', e => {
+    const item = e.target.closest?.('.sr-item');
+    if (item && item.dataset.sr === 'out') {
+      item.style.setProperty('--sr-delay', '0ms');
+      item.dataset.sr = 'done';
+    }
+  });
+
+  setup();
+})();
